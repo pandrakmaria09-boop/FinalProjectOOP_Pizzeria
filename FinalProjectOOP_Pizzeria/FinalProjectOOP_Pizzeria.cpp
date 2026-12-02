@@ -67,6 +67,9 @@ public:
         return name_;
     }
 
+    void set_name(string name) {
+        name_ = name;
+    }
     //склад піци 1м рядком
     string get_composition() const {
         string result = "";
@@ -111,7 +114,14 @@ public:
     double get_price() const override {
         return price_;
     }
-
+    void set_price(double price) {
+        if (price > 0) {
+            price_ = price;
+        }
+        else {
+            cout << "Помилка: ціна має бути більшою за 0" << endl;
+        }
+    }
     string get_type() const override {
         return "стандартна";
     }
@@ -266,6 +276,24 @@ public:
             i = i + 1;
         }
     }
+    // не const версія: потрібна, щоб змінювати піцу з меню
+    Pizza* get_pizza_for_edit(int index) {
+        return menu_[index];
+    }
+
+    // піцерія володіє піцою, тому спочатку delete, потім прибираємо вказівник
+    void remove_pizza(int index) {
+        delete menu_[index];
+        menu_.erase(menu_.begin() + index);
+    }
+
+    void remove_ingredient(int index) {
+        ingredients_.erase(ingredients_.begin() + index);
+    }
+
+    void edit_ingredient(int index, string name, double price) {
+        ingredients_[index] = Ingredient(name, price);
+    }
 };
 
 // читає число від min до max, поки не введуть правильне
@@ -329,7 +357,176 @@ void make_order(const Pizzeria& pizzeria) {
     cout << endl;
     order.print();
 }
+// читає непорожній рядок (назва може бути з пробілами)
+string read_text() {
+    string text = "";
+    while (text == "") {
+        getline(cin, text);
+    }
+    return text;
+}
 
+// читає ціну, поки не введуть число більше 0
+double read_price() {
+    double price;
+    while (true) {
+        cin >> price;
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            cout << "Введіть число: ";
+        }
+        else if (price <= 0) {
+            cout << "Ціна має бути більшою за 0: ";
+        }
+        else {
+            return price;
+        }
+    }
+}
+
+// додавання нової піци в меню
+void add_menu_pizza(Pizzeria& pizzeria) {
+    cout << "Назва піци: ";
+    string name = read_text();
+    cout << "Ціна: ";
+    double price = read_price();
+    StandardPizza* pizza = new StandardPizza(name, price);
+    if (pizzeria.get_ingredient_count() > 0) {
+        pizzeria.show_ingredients();
+        int choice = -1;
+        while (choice != 0) {
+            cout << "Додати склад. (0 - закінчити): ";
+            choice = read_number(0, pizzeria.get_ingredient_count());
+            if (choice != 0) {
+                pizza->add_ingredient(pizzeria.get_ingredient(choice - 1));
+            }
+        }
+    }
+    pizzeria.add_pizza(pizza);
+    cout << "Піцу додано" << endl;
+}
+
+// видалення піци з меню
+void delete_menu_pizza(Pizzeria& pizzeria) {
+    if (pizzeria.get_pizza_count() == 0) {
+        cout << "Меню порожнє" << endl;
+        return;
+    }
+    pizzeria.show_menu();
+    cout << "Номер піци для видалення (0 - скасувати): ";
+    int number = read_number(0, pizzeria.get_pizza_count());
+    if (number != 0) {
+        pizzeria.remove_pizza(number - 1);
+        cout << "Піцу видалено" << endl;
+    }
+}
+
+// зміна назви і ціни піци з меню
+void edit_menu_pizza(Pizzeria& pizzeria) {
+    if (pizzeria.get_pizza_count() == 0) {
+        cout << "Меню порожнє" << endl;
+        return;
+    }
+    pizzeria.show_menu();
+    cout << "Номер піци для зміни (0 - скасувати): ";
+    int number = read_number(0, pizzeria.get_pizza_count());
+    if (number == 0) {
+        return;
+    }
+    Pizza* pizza = pizzeria.get_pizza_for_edit(number - 1);
+    // set_price є тільки у StandardPizza, тому перевіряємо тип через dynamic_cast
+    StandardPizza* standard = dynamic_cast<StandardPizza*>(pizza);
+    if (standard == nullptr) {
+        cout << "Цю піцу змінити не можна" << endl;
+        return;
+    }
+    cout << "Нова назва: ";
+    standard->set_name(read_text());
+    cout << "Нова ціна: ";
+    standard->set_price(read_price());
+    cout << "Піцу змінено" << endl;
+}
+
+// додавання продукту
+void add_menu_ingredient(Pizzeria& pizzeria) {
+    cout << "Назва продукту: ";
+    string name = read_text();
+    cout << "Ціна: ";
+    double price = read_price();
+    pizzeria.add_ingredient(Ingredient(name, price));
+    cout << "Продукт додано" << endl;
+}
+
+// видалення продукту
+void delete_menu_ingredient(Pizzeria& pizzeria) {
+    if (pizzeria.get_ingredient_count() == 0) {
+        cout << "Продуктів немає" << endl;
+        return;
+    }
+    pizzeria.show_ingredients();
+    cout << "Номер продукту для видалення (0 - скасувати): ";
+    int number = read_number(0, pizzeria.get_ingredient_count());
+    if (number != 0) {
+        pizzeria.remove_ingredient(number - 1);
+        cout << "Продукт видалено" << endl;
+    }
+}
+
+// зміна назви і ціни продукту
+void edit_menu_ingredient(Pizzeria& pizzeria) {
+    if (pizzeria.get_ingredient_count() == 0) {
+        cout << "Продуктів немає" << endl;
+        return;
+    }
+    pizzeria.show_ingredients();
+    cout << "Номер продукту для зміни (0 - скасувати): ";
+    int number = read_number(0, pizzeria.get_ingredient_count());
+    if (number == 0) {
+        return;
+    }
+    cout << "Нова назва: ";
+    string name = read_text();
+    cout << "Нова ціна: ";
+    double price = read_price();
+    pizzeria.edit_ingredient(number - 1, name, price);
+    cout << "Продукт змінено" << endl;
+}
+
+// підменю керування піцами і продуктами
+void manage_menu(Pizzeria& pizzeria) {
+    int choice = -1;
+    while (choice != 0) {
+        cout << endl << "--- КЕРУВАННЯ ---" << endl;
+        cout << "1. Додати піцу" << endl;
+        cout << "2. Видалити піцу" << endl;
+        cout << "3. Змінити піцу" << endl;
+        cout << "4. Додати продукт" << endl;
+        cout << "5. Видалити продукт" << endl;
+        cout << "6. Змінити продукт" << endl;
+        cout << "0. Назад" << endl;
+        cout << "Ваш вибір: ";
+        choice = read_number(0, 6);
+        if (choice == 1) {
+            add_menu_pizza(pizzeria);
+        }
+        else if (choice == 2) {
+            delete_menu_pizza(pizzeria);
+        }
+        else if (choice == 3) {
+            edit_menu_pizza(pizzeria);
+        }
+        else if (choice == 4) {
+            add_menu_ingredient(pizzeria);
+        }
+        else if (choice == 5) {
+            delete_menu_ingredient(pizzeria);
+        }
+        else if (choice == 6) {
+            edit_menu_ingredient(pizzeria);
+        }
+    }
+}
 
 
 int main() {
@@ -366,9 +563,10 @@ int main() {
         cout << "1. Переглянути меню" << endl;
         cout << "2. Переглянути продукти" << endl;
         cout << "3. Зробити замовлення" << endl;
+        cout << "4. Керування меню" << endl;
         cout << "0. Вихід" << endl;
         cout << "Ваш вибір: ";
-        choice = read_number(0, 3);
+        choice = read_number(0, 4);
         if (choice == 1) {
             pizzeria.show_menu();
         }
@@ -378,9 +576,10 @@ int main() {
         else if (choice == 3) {
             make_order(pizzeria);
         }
+        else if (choice == 4) {
+            manage_menu(pizzeria);
+        
+        }
 
     }
-
-
-
 }
