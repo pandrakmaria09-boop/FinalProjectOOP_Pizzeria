@@ -173,7 +173,7 @@ private:
 public:
     Order() {}
 
-    // Забороняємо копіювання: замовлення володіє вказівниками
+    // забороняємо копіювання: замовлення володіє вказівниками
     Order(const Order& other) = delete;
     Order& operator=(const Order& other) = delete;
 
