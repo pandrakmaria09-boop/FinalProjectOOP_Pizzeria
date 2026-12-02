@@ -1,6 +1,7 @@
 #include <iostream>
 #include <iomanip> //щоб ціна виглядала як 150.00, а не 150
 #include <string>
+#include <algorithm>
 #include <vector>
 
 #ifdef _WIN32 //щоб код працював і на інших системах
@@ -69,6 +70,19 @@ public:
 
     void set_name(string name) {
         name_ = name;
+    }
+
+    // перевіряє, чи є в піци продукт з такою назвою (find_if + лямбда)
+    bool has_ingredient(string ingredient_name) const {
+        vector<Ingredient>::const_iterator it = find_if(
+            ingredients_.begin(), ingredients_.end(),
+            [&ingredient_name](const Ingredient& ingredient) {
+                return ingredient.get_name() == ingredient_name;
+            });
+        if (it == ingredients_.end()) {
+            return false;
+        }
+        return true;
     }
     //склад піци 1м рядком
     string get_composition() const {
@@ -293,6 +307,44 @@ public:
 
     void edit_ingredient(int index, string name, double price) {
         ingredients_[index] = Ingredient(name, price);
+    }
+
+    // сортування меню за ціною (від дешевої до дорогої)
+    void sort_by_price() {
+        sort(menu_.begin(), menu_.end(),
+            [](const Pizza* first, const Pizza* second) {
+                return first->get_price() < second->get_price();
+            });
+    }
+
+    // сортування меню за назвою
+    void sort_by_name() {
+        sort(menu_.begin(), menu_.end(),
+            [](const Pizza* first, const Pizza* second) {
+                return first->get_name() < second->get_name();
+            });
+    }
+
+    // виводить усі піци, у складі яких є продукт
+    void show_pizzas_with_ingredient(string ingredient_name) const {
+        cout << "--- ПІЦИ З ПРОДУКТОМ: " << ingredient_name << " ---" << endl;
+        int found = 0;
+        vector<Pizza*>::const_iterator it = menu_.begin();
+        while (it != menu_.end()) {
+            // find_if шукає наступну піцу, що підходить, починаючи з it
+            it = find_if(it, menu_.end(),
+                [&ingredient_name](const Pizza* pizza) {
+                    return pizza->has_ingredient(ingredient_name);
+                });
+            if (it != menu_.end()) {
+                (*it)->print();
+                found = found + 1;
+                it = it + 1;
+            }
+        }
+        if (found == 0) {
+            cout << "Нічого не знайдено" << endl;
+        }
     }
 };
 
@@ -526,8 +578,128 @@ void manage_menu(Pizzeria& pizzeria) {
             edit_menu_ingredient(pizzeria);
         }
     }
+    // пошук піци за складником: клієнт обирає продукт зі списку
+    void search_pizza(const Pizzeria & pizzeria) {
+        if (pizzeria.get_ingredient_count() == 0) {
+            cout << "Продуктів немає" << endl;
+            return;
+        }
+        pizzeria.show_ingredients();
+        cout << "Номер продукту (0 - скасувати): ";
+        int number = read_number(0, pizzeria.get_ingredient_count());
+        if (number != 0) {
+            pizzeria.show_pizzas_with_ingredient(pizzeria.get_ingredient(number - 1).get_name());
+        }
+    }
+
+    // сортування меню
+    void sort_menu(Pizzeria & pizzeria) {
+        cout << "1. За ціною" << endl;
+        cout << "2. За назвою" << endl;
+        cout << "0. Скасувати" << endl;
+        cout << "Ваш вибір: ";
+        int choice = read_number(0, 2);
+        if (choice == 1) {
+            pizzeria.sort_by_price();
+            pizzeria.show_menu();
+        }
+        else if (choice == 2) {
+            pizzeria.sort_by_name();
+            pizzeria.show_menu();
+        }
+    }
+}
+// створює стандартну піцу і одразу додає основу (тісто і соус)
+StandardPizza* create_pizza(string name, double price) {
+    StandardPizza* pizza = new StandardPizza(name, price);
+    pizza->add_ingredient(Ingredient("тісто", 50));
+    pizza->add_ingredient(Ingredient("соус", 20));
+    return pizza;
 }
 
+// початкове наповнення піцерії: піци і продукти
+void fill_pizzeria(Pizzeria& pizzeria) {
+    StandardPizza* pizza = create_pizza("Маргарита", 150);
+    pizza->add_ingredient(Ingredient("моцарела", 35));
+    pizza->add_ingredient(Ingredient("базилік", 10));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("Пепероні", 190);
+    pizza->add_ingredient(Ingredient("сир", 30));
+    pizza->add_ingredient(Ingredient("салямі", 45));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("Гавайська", 200);
+    pizza->add_ingredient(Ingredient("сир", 30));
+    pizza->add_ingredient(Ingredient("шинка", 40));
+    pizza->add_ingredient(Ingredient("ананас", 25));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("Чотири сири", 230);
+    pizza->add_ingredient(Ingredient("моцарела", 35));
+    pizza->add_ingredient(Ingredient("пармезан", 40));
+    pizza->add_ingredient(Ingredient("горгонзола", 45));
+    pizza->add_ingredient(Ingredient("сир", 30));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("Мисливська", 210);
+    pizza->add_ingredient(Ingredient("сир", 30));
+    pizza->add_ingredient(Ingredient("бекон", 40));
+    pizza->add_ingredient(Ingredient("салямі", 45));
+    pizza->add_ingredient(Ingredient("цибуля", 10));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("Грибна", 180);
+    pizza->add_ingredient(Ingredient("сир", 30));
+    pizza->add_ingredient(Ingredient("гриби", 25));
+    pizza->add_ingredient(Ingredient("цибуля", 10));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("Морська", 260);
+    pizza->add_ingredient(Ingredient("моцарела", 35));
+    pizza->add_ingredient(Ingredient("креветки", 80));
+    pizza->add_ingredient(Ingredient("лосось", 70));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("Вегетаріанська", 170);
+    pizza->add_ingredient(Ingredient("сир", 30));
+    pizza->add_ingredient(Ingredient("помідори", 20));
+    pizza->add_ingredient(Ingredient("перець", 20));
+    pizza->add_ingredient(Ingredient("оливки", 20));
+    pizza->add_ingredient(Ingredient("кукурудза", 15));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("М'ясна", 240);
+    pizza->add_ingredient(Ingredient("сир", 30));
+    pizza->add_ingredient(Ingredient("курка", 40));
+    pizza->add_ingredient(Ingredient("бекон", 40));
+    pizza->add_ingredient(Ingredient("шинка", 40));
+    pizzeria.add_pizza(pizza);
+
+    pizza = create_pizza("Барбекю", 220);
+    pizza->add_ingredient(Ingredient("сир", 30));
+    pizza->add_ingredient(Ingredient("курка", 40));
+    pizza->add_ingredient(Ingredient("цибуля", 10));
+    pizza->add_ingredient(Ingredient("перець", 20));
+    pizzeria.add_pizza(pizza);
+
+    pizzeria.add_ingredient(Ingredient("сир", 30));
+    pizzeria.add_ingredient(Ingredient("моцарела", 35));
+    pizzeria.add_ingredient(Ingredient("пармезан", 40));
+    pizzeria.add_ingredient(Ingredient("гриби", 25));
+    pizzeria.add_ingredient(Ingredient("оливки", 20));
+    pizzeria.add_ingredient(Ingredient("шинка", 40));
+    pizzeria.add_ingredient(Ingredient("салямі", 45));
+    pizzeria.add_ingredient(Ingredient("бекон", 40));
+    pizzeria.add_ingredient(Ingredient("курка", 40));
+    pizzeria.add_ingredient(Ingredient("ананас", 25));
+    pizzeria.add_ingredient(Ingredient("помідори", 20));
+    pizzeria.add_ingredient(Ingredient("перець", 20));
+    pizzeria.add_ingredient(Ingredient("цибуля", 10));
+    pizzeria.add_ingredient(Ingredient("кукурудза", 15));
+    pizzeria.add_ingredient(Ingredient("лосось", 70));
+    pizzeria.add_ingredient(Ingredient("креветки", 80));
+}
 
 int main() {
 #ifdef _WIN32
@@ -536,26 +708,7 @@ int main() {
     cout << fixed << setprecision(2);
 
     Pizzeria pizzeria;
-
-    StandardPizza* margherita = new StandardPizza("Маргарита", 150);
-    margherita->add_ingredient(Ingredient("тісто", 50));
-    margherita->add_ingredient(Ingredient("соус", 20));
-    margherita->add_ingredient(Ingredient("сир", 30));
-    margherita->add_ingredient(Ingredient("базилік", 10));
-    pizzeria.add_pizza(margherita);
-
-    StandardPizza* pepperoni = new StandardPizza("Пепероні", 190);
-    pepperoni->add_ingredient(Ingredient("тісто", 50));
-    pepperoni->add_ingredient(Ingredient("соус", 20));
-    pepperoni->add_ingredient(Ingredient("сир", 30));
-    pepperoni->add_ingredient(Ingredient("салямі", 45));
-    pizzeria.add_pizza(pepperoni);
-
-    pizzeria.add_ingredient(Ingredient("сир", 30));
-    pizzeria.add_ingredient(Ingredient("гриби", 25));
-    pizzeria.add_ingredient(Ingredient("оливки", 20));
-    pizzeria.add_ingredient(Ingredient("шинка", 40));
-    pizzeria.add_ingredient(Ingredient("ананас", 25));
+    fill_pizzeria(pizzeria); 
 
     int choice = -1;
     while (choice != 0) {
@@ -564,9 +717,11 @@ int main() {
         cout << "2. Переглянути продукти" << endl;
         cout << "3. Зробити замовлення" << endl;
         cout << "4. Керування меню" << endl;
+        cout << "5. Пошук піци за складником" << endl;
+        cout << "6. Сортувати меню" << endl;
         cout << "0. Вихід" << endl;
         cout << "Ваш вибір: ";
-        choice = read_number(0, 4);
+        choice = read_number(0, 6);
         if (choice == 1) {
             pizzeria.show_menu();
         }
@@ -580,6 +735,11 @@ int main() {
             manage_menu(pizzeria);
         
         }
-
+        else if (choice == 5) {
+            search_pizza(pizzeria);
+        }
+        else if (choice == 6) {
+            sort_menu(pizzeria);
+        }
     }
 }
