@@ -1,8 +1,8 @@
 #include <iostream>
 #include <iomanip> //щоб ціна виглядала як 150.00, а не 150
 #include <string>
-#include <algorithm>
 #include <vector>
+#include <algorithm>
 
 #ifdef _WIN32 //щоб код працював і на інших системах
 #include <windows.h>
@@ -84,6 +84,7 @@ public:
         }
         return true;
     }
+
     //склад піци 1м рядком
     string get_composition() const {
         string result = "";
@@ -128,6 +129,7 @@ public:
     double get_price() const override {
         return price_;
     }
+
     void set_price(double price) {
         if (price > 0) {
             price_ = price;
@@ -136,6 +138,7 @@ public:
             cout << "Помилка: ціна має бути більшою за 0" << endl;
         }
     }
+
     string get_type() const override {
         return "стандартна";
     }
@@ -187,7 +190,7 @@ private:
 public:
     Order() {}
 
-    // забороняємо копіювання: замовлення володіє вказівниками
+    // Забороняємо копіювання: замовлення володіє вказівниками
     Order(const Order& other) = delete;
     Order& operator=(const Order& other) = delete;
 
@@ -290,6 +293,7 @@ public:
             i = i + 1;
         }
     }
+
     // не const версія: потрібна, щоб змінювати піцу з меню
     Pizza* get_pizza_for_edit(int index) {
         return menu_[index];
@@ -409,6 +413,7 @@ void make_order(const Pizzeria& pizzeria) {
     cout << endl;
     order.print();
 }
+
 // читає непорожній рядок (назва може бути з пробілами)
 string read_text() {
     string text = "";
@@ -578,37 +583,41 @@ void manage_menu(Pizzeria& pizzeria) {
             edit_menu_ingredient(pizzeria);
         }
     }
-    // пошук піци за складником: клієнт обирає продукт зі списку
-    void search_pizza(const Pizzeria & pizzeria) {
-        if (pizzeria.get_ingredient_count() == 0) {
-            cout << "Продуктів немає" << endl;
-            return;
-        }
-        pizzeria.show_ingredients();
-        cout << "Номер продукту (0 - скасувати): ";
-        int number = read_number(0, pizzeria.get_ingredient_count());
-        if (number != 0) {
-            pizzeria.show_pizzas_with_ingredient(pizzeria.get_ingredient(number - 1).get_name());
-        }
-    }
+}
 
-    // сортування меню
-    void sort_menu(Pizzeria & pizzeria) {
-        cout << "1. За ціною" << endl;
-        cout << "2. За назвою" << endl;
-        cout << "0. Скасувати" << endl;
-        cout << "Ваш вибір: ";
-        int choice = read_number(0, 2);
-        if (choice == 1) {
-            pizzeria.sort_by_price();
-            pizzeria.show_menu();
-        }
-        else if (choice == 2) {
-            pizzeria.sort_by_name();
-            pizzeria.show_menu();
-        }
+
+
+// пошук піци за складником: клієнт обирає продукт зі списку
+void search_pizza(const Pizzeria& pizzeria) {
+    if (pizzeria.get_ingredient_count() == 0) {
+        cout << "Продуктів немає" << endl;
+        return;
+    }
+    pizzeria.show_ingredients();
+    cout << "Номер продукту (0 - скасувати): ";
+    int number = read_number(0, pizzeria.get_ingredient_count());
+    if (number != 0) {
+        pizzeria.show_pizzas_with_ingredient(pizzeria.get_ingredient(number - 1).get_name());
     }
 }
+
+// сортування меню
+void sort_menu(Pizzeria& pizzeria) {
+    cout << "1. За ціною" << endl;
+    cout << "2. За назвою" << endl;
+    cout << "0. Скасувати" << endl;
+    cout << "Ваш вибір: ";
+    int choice = read_number(0, 2);
+    if (choice == 1) {
+        pizzeria.sort_by_price();
+        pizzeria.show_menu();
+    }
+    else if (choice == 2) {
+        pizzeria.sort_by_name();
+        pizzeria.show_menu();
+    }
+}
+
 // створює стандартну піцу і одразу додає основу (тісто і соус)
 StandardPizza* create_pizza(string name, double price) {
     StandardPizza* pizza = new StandardPizza(name, price);
@@ -708,7 +717,7 @@ int main() {
     cout << fixed << setprecision(2);
 
     Pizzeria pizzeria;
-    fill_pizzeria(pizzeria); 
+    fill_pizzeria(pizzeria);
 
     int choice = -1;
     while (choice != 0) {
@@ -733,7 +742,6 @@ int main() {
         }
         else if (choice == 4) {
             manage_menu(pizzeria);
-        
         }
         else if (choice == 5) {
             search_pizza(pizzeria);
@@ -741,5 +749,6 @@ int main() {
         else if (choice == 6) {
             sort_menu(pizzeria);
         }
+
     }
 }
